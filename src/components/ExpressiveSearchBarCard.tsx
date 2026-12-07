@@ -33,6 +33,7 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
   const [demoOpen, setDemoOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const focusTimerRef = useRef<number | null>(null);
   const lastStatusRef = useRef('Collapsed');
@@ -46,6 +47,19 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
       onStatusChange(next);
     }
   }, [isOpen, query, onStatusChange]);
+
+  // Dismiss manually expanded search drawer when tapping or clicking outside
+  useEffect(() => {
+    if (!manualOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setManualOpen(false);
+        setHighlightedIndex(null);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [manualOpen]);
 
   // Autonomous hover choreography isolated to demoOpen
   useEffect(() => {
@@ -129,10 +143,46 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
     setHighlightedIndex(null);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      handleCloseManual();
+      inputRef.current?.blur();
+    } else if (e.key === 'ArrowDown' && isOpen && filteredSuggestions.length > 0) {
+      e.preventDefault();
+      claimManualControl();
+      setManualOpen(true);
+      setHighlightedIndex((prev) =>
+        prev === null ? 0 : (prev + 1) % filteredSuggestions.length
+      );
+    } else if (e.key === 'ArrowUp' && isOpen && filteredSuggestions.length > 0) {
+      e.preventDefault();
+      claimManualControl();
+      setManualOpen(true);
+      setHighlightedIndex((prev) =>
+        prev === null
+          ? filteredSuggestions.length - 1
+          : (prev - 1 + filteredSuggestions.length) % filteredSuggestions.length
+      );
+    } else if (
+      e.key === 'Enter' &&
+      isOpen &&
+      highlightedIndex !== null &&
+      filteredSuggestions[highlightedIndex]
+    ) {
+      e.preventDefault();
+      handlePickSuggestion(filteredSuggestions[highlightedIndex].query);
+    }
+  };
+
   const springTransition = reducedMotion ? M3_SPRINGS.instant : M3_SPRINGS.fastSpatial;
 
   return (
-    <div className="w-full max-w-[290px] flex flex-col items-center justify-start min-h-[188px] pt-1">
+    <div
+      ref={containerRef}
+      onKeyDown={handleKeyDown}
+      className="w-full max-w-[290px] flex flex-col items-center justify-start min-h-[188px] pt-1"
+    >
       <motion.div
         layout={!reducedMotion}
         animate={{
@@ -142,7 +192,7 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
             : 'var(--md-surface-container-highest)',
         }}
         transition={springTransition}
-        className="w-full border border-[var(--md-outline-variant)]/75 overflow-hidden shadow-xs"
+        className="w-full border border-[var(--md-outline-variant)]/75 overflow-hidden shadow-xs focus-within:ring-2 focus-within:ring-[var(--md-primary)] focus-within:ring-offset-1 focus-within:ring-offset-[var(--bento-card-bg)]"
       >
         {/* Top Input Bar */}
         <div className="flex items-center gap-2 px-2 min-h-[48px]">
@@ -151,6 +201,7 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
             onClick={isOpen ? handleCloseManual : handleOpenManual}
             onFocus={claimManualControl}
             aria-label={isOpen ? 'Close search' : 'Open search'}
+            aria-expanded={isOpen}
             className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] lg:min-h-[38px] lg:min-w-[38px] rounded-full text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] cursor-pointer shrink-0"
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -190,7 +241,7 @@ const ExpressiveSearchBarStage: React.FC<ExpressiveSearchBarStageProps> = ({
             }}
             placeholder="Search tokens..."
             aria-label="Search Material 3 tokens"
-            className="w-full min-w-0 bg-transparent text-[13.5px] font-medium text-[var(--md-on-surface)] placeholder:text-[var(--md-on-surface-variant)]/80 focus:outline-none py-2"
+            className="w-full min-w-0 bg-transparent text-[16px] lg:text-[13.5px] font-medium text-[var(--md-on-surface)] placeholder:text-[var(--md-on-surface-variant)]/80 focus:outline-none py-2"
           />
 
           {query && (

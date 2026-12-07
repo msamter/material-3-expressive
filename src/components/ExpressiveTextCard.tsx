@@ -130,7 +130,7 @@ const ExpressiveTextStage: React.FC<ExpressiveTextStageProps> = ({
               fontVariationSettings: `"wght" ${displayWght}, "wdth" ${displayWdth}, "opsz" ${active.opsz}`,
               letterSpacing: active.tracking,
             }}
-            className="inline-flex items-baseline justify-center text-[34px] sm:text-[40px] leading-none text-[var(--md-on-surface)] transition-[font-variation-settings,letter-spacing] duration-500 m3-spring whitespace-nowrap"
+            className="inline-flex items-baseline justify-center text-[28px] sm:text-[38px] leading-none text-[var(--md-on-surface)] transition-[font-variation-settings,letter-spacing] duration-500 m3-spring whitespace-nowrap"
           >
             {letters.map((char, idx) => (
               <motion.span
@@ -179,7 +179,7 @@ const ExpressiveTextStage: React.FC<ExpressiveTextStageProps> = ({
       <div
         role="radiogroup"
         aria-label="Typography animation presets"
-        className="inline-flex items-center gap-1 rounded-full bg-[var(--md-surface-container)] p-1 border border-[var(--md-outline-variant)]/65"
+        className="inline-flex items-center gap-0.5 sm:gap-1 max-w-full rounded-full bg-[var(--md-surface-container)] p-1 border border-[var(--md-outline-variant)]/65"
       >
         {TYPE_STATES.map((item, idx) => {
           const isSelected = idx === stateIndex;
@@ -191,7 +191,7 @@ const ExpressiveTextStage: React.FC<ExpressiveTextStageProps> = ({
               aria-checked={isSelected}
               onClick={() => handleSelectState(idx)}
               onFocus={claimManualControl}
-              className={`min-h-[44px] lg:min-h-[34px] px-3 rounded-full text-[12px] font-medium cursor-pointer select-none whitespace-nowrap transition-colors duration-150 ${
+              className={`min-h-[44px] lg:min-h-[34px] px-2.5 sm:px-3 rounded-full text-[12px] font-medium cursor-pointer select-none whitespace-nowrap transition-colors duration-150 ${
                 isSelected
                   ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] font-semibold'
                   : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)]'

@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 import {
   M3_THEMES,
@@ -22,21 +22,9 @@ import { ExpressiveCarouselCard } from './components/ExpressiveCarouselCard';
 import { ExpressiveSearchBarCard } from './components/ExpressiveSearchBarCard';
 import { ExpressiveNavBarCard } from './components/ExpressiveNavBarCard';
 import { ExpressiveMediaCard } from './components/ExpressiveMediaCard';
-import { ExpressivePullRefreshCard } from './components/ExpressivePullRefreshCard';
-import { ExpressiveBottomSheetCard } from './components/ExpressiveBottomSheetCard';
-import { ExpressiveNotificationCard } from './components/ExpressiveNotificationCard';
-import { ExpressiveTimePickerCard } from './components/ExpressiveTimePickerCard';
-import { ExpressiveSnackbarCard } from './components/ExpressiveSnackbarCard';
-import { ExpressiveQuickTilesCard } from './components/ExpressiveQuickTilesCard';
-import { ExpressiveStepperCard } from './components/ExpressiveStepperCard';
-import { ExpressiveAccordionCard } from './components/ExpressiveAccordionCard';
-import { ExpressiveRatingCard } from './components/ExpressiveRatingCard';
-import { ExpressiveVolumeCard } from './components/ExpressiveVolumeCard';
-import { ExpressiveChecklistCard } from './components/ExpressiveChecklistCard';
-import { ExpressiveTabsCard } from './components/ExpressiveTabsCard';
-import { ExpressiveAvatarStackCard } from './components/ExpressiveAvatarStackCard';
-import { ExpressiveBadgeCard } from './components/ExpressiveBadgeCard';
-import { ExpressiveDialCard } from './components/ExpressiveDialCard';
+
+const loadShowcasePageTwo = () => import('./components/ShowcasePageTwo');
+const ShowcasePageTwo = lazy(loadShowcasePageTwo);
 
 const STORAGE_THEME_KEY = 'm3-expressive-theme';
 const STORAGE_MODE_KEY = 'm3-expressive-mode';
@@ -65,6 +53,21 @@ function readStoredMode(): M3ColorMode {
     // Ignore storage access restrictions
   }
   return 'light';
+}
+
+function PageTwoFallback() {
+  return (
+    <main aria-busy="true" aria-label="Loading showcase page 2" className="flex flex-col gap-3 sm:gap-4 flex-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-12 lg:h-[calc(100dvh-92px)] lg:min-h-[600px] gap-3 sm:gap-4">
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container-low)] min-h-[244px] lg:min-h-0 lg:col-start-1 lg:col-span-4 lg:row-start-1 lg:row-span-6" />
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container)] min-h-[244px] lg:min-h-0 lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-7" />
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container-low)] min-h-[244px] lg:min-h-0 lg:col-start-9 lg:col-span-4 lg:row-start-1 lg:row-span-5" />
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container)] min-h-[244px] lg:min-h-0 lg:col-start-1 lg:col-span-4 lg:row-start-7 lg:row-span-6" />
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container-low)] min-h-[244px] lg:min-h-0 lg:col-start-5 lg:col-span-4 lg:row-start-8 lg:row-span-5" />
+        <div className="rounded-[28px] border border-[var(--md-outline-variant)]/75 bg-[var(--md-surface-container)] min-h-[244px] lg:min-h-0 lg:col-start-9 lg:col-span-4 lg:row-start-6 lg:row-span-7" />
+      </div>
+    </main>
+  );
 }
 
 /**
@@ -107,34 +110,9 @@ const BentoShowcaseGrid = memo(function BentoShowcaseGrid({ page }: { page: Show
   }
 
   return (
-    <main className="flex flex-col gap-3 sm:gap-4 flex-1">
-      {/* Page 2 · Group A (16–21): Surfaces, Pickers & Quick Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-12 lg:h-[calc(100dvh-92px)] lg:min-h-[600px] gap-3 sm:gap-4">
-        <ExpressivePullRefreshCard className="lg:col-start-1 lg:col-span-4 lg:row-start-1 lg:row-span-6" />
-        <ExpressiveBottomSheetCard className="lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-7" />
-        <ExpressiveNotificationCard className="lg:col-start-9 lg:col-span-4 lg:row-start-1 lg:row-span-5" />
-        <ExpressiveTimePickerCard className="lg:col-start-1 lg:col-span-4 lg:row-start-7 lg:row-span-6" />
-        <ExpressiveSnackbarCard className="lg:col-start-5 lg:col-span-4 lg:row-start-8 lg:row-span-5" />
-        <ExpressiveQuickTilesCard className="lg:col-start-9 lg:col-span-4 lg:row-start-6 lg:row-span-7" />
-      </div>
-
-      {/* Page 2 · Group B (22–27): Steppers, Accordion, Rating, Volume, Checklist & Tabs */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 lg:grid-rows-12 lg:h-[710px] xl:h-[740px] gap-3 sm:gap-4">
-        <ExpressiveStepperCard className="lg:col-start-1 lg:col-span-4 lg:row-start-1 lg:row-span-5" />
-        <ExpressiveAccordionCard className="lg:col-start-5 lg:col-span-4 lg:row-start-1 lg:row-span-7" />
-        <ExpressiveRatingCard className="lg:col-start-9 lg:col-span-4 lg:row-start-1 lg:row-span-5" />
-        <ExpressiveVolumeCard className="lg:col-start-1 lg:col-span-4 lg:row-start-6 lg:row-span-7" />
-        <ExpressiveChecklistCard className="lg:col-start-5 lg:col-span-4 lg:row-start-8 lg:row-span-5" />
-        <ExpressiveTabsCard className="lg:col-start-9 lg:col-span-4 lg:row-start-6 lg:row-span-7" />
-      </div>
-
-      {/* Page 2 · Group C (28–30): Presence, Badges & Rotary Controls */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 lg:h-[340px] xl:h-[360px] gap-3 sm:gap-4">
-        <ExpressiveAvatarStackCard className="lg:col-span-4" />
-        <ExpressiveBadgeCard className="lg:col-span-4" />
-        <ExpressiveDialCard className="md:col-span-2 lg:col-span-4" />
-      </div>
-    </main>
+    <Suspense fallback={<PageTwoFallback />}>
+      <ShowcasePageTwo />
+    </Suspense>
   );
 });
 
@@ -175,8 +153,23 @@ export default function App() {
 
   const handlePageChange = useCallback((nextPage: ShowcasePage) => {
     setActivePage(nextPage);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
   }, []);
+
+  const handleThemeKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const idx = M3_THEME_ORDER.indexOf(themeId);
+      const delta = e.key === 'ArrowRight' ? 1 : -1;
+      const nextId = M3_THEME_ORDER[(idx + delta + M3_THEME_ORDER.length) % M3_THEME_ORDER.length];
+      setThemeId(nextId);
+    },
+    [themeId]
+  );
 
   return (
     <div
@@ -189,12 +182,13 @@ export default function App() {
           Material 3 Expressive
         </h1>
 
-        <div className="flex items-center gap-2 shrink-0 max-w-full">
+        <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full sm:w-auto min-w-0">
           {/* Dynamic Color Palette Switcher (M3 Connected Segmented Controls) */}
           <div
             role="radiogroup"
             aria-label="Dynamic color theme"
-            className="inline-flex items-center gap-1 rounded-full bg-[var(--md-surface-container)] p-1 border border-[var(--md-outline-variant)]/70"
+            onKeyDown={handleThemeKeyDown}
+            className="inline-flex items-center gap-0.5 sm:gap-1 rounded-full bg-[var(--md-surface-container)] p-1 border border-[var(--md-outline-variant)]/70 min-w-0 max-w-full"
           >
             {M3_THEME_ORDER.map((id) => {
               const theme = M3_THEMES[id];
@@ -207,7 +201,7 @@ export default function App() {
                   role="radio"
                   aria-checked={isSelected}
                   onClick={() => setThemeId(id)}
-                  className={`inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[44px] min-w-[44px] lg:min-h-[36px] px-2.5 sm:px-3.5 rounded-full text-[12px] sm:text-[13px] font-medium cursor-pointer select-none whitespace-nowrap shrink-0 transition-all duration-200 m3-spring ${
+                  className={`inline-flex items-center justify-center gap-1 sm:gap-2 min-h-[44px] min-w-[44px] lg:min-h-[36px] px-2 sm:px-3.5 rounded-full text-[11.5px] sm:text-[13px] font-medium cursor-pointer select-none whitespace-nowrap transition-all duration-200 m3-spring ${
                     isSelected
                       ? 'bg-[var(--md-primary-container)] text-[var(--md-on-primary-container)] font-semibold shadow-xs'
                       : 'text-[var(--md-on-surface-variant)] hover:text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)]'
@@ -216,7 +210,7 @@ export default function App() {
                   <span
                     aria-hidden="true"
                     style={{ backgroundColor: theme.swatch }}
-                    className="h-3 w-3 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
+                    className="h-2.5 w-2.5 sm:h-3 sm:w-3 rounded-full shrink-0 ring-1 ring-black/10 dark:ring-white/20"
                   />
                   <span className="hidden md:inline">{theme.name}</span>
                   <span className="md:hidden">{theme.shortName}</span>
@@ -237,9 +231,9 @@ export default function App() {
             className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-full border border-[var(--md-outline-variant)]/70 bg-[var(--md-surface-container)] text-[var(--md-on-surface)] hover:bg-[var(--md-surface-container-high)] cursor-pointer transition-colors duration-200 shrink-0"
           >
             {colorMode === 'light' ? (
-              <Moon className="h-[18px] w-[18px]" strokeWidth={2} />
+              <Moon className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
             ) : (
-              <Sun className="h-[18px] w-[18px]" strokeWidth={2} />
+              <Sun className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -261,6 +255,8 @@ export default function App() {
                 type="button"
                 aria-current={isCurrent ? 'page' : undefined}
                 onClick={() => handlePageChange(pageNum)}
+                onPointerEnter={pageNum === 2 ? () => void loadShowcasePageTwo() : undefined}
+                onFocus={pageNum === 2 ? () => void loadShowcasePageTwo() : undefined}
                 className={`inline-flex items-center justify-center min-h-[44px] min-w-[104px] px-5 font-display text-[13.5px] font-semibold cursor-pointer select-none whitespace-nowrap transition-all duration-200 m3-spring active:scale-95 ${
                   isCurrent
                     ? 'rounded-full bg-[var(--md-primary)] text-[var(--md-on-primary)] shadow-xs'

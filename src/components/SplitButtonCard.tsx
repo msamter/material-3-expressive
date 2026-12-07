@@ -39,6 +39,8 @@ const SplitButtonStage: React.FC<SplitButtonStageProps> = ({
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const [justTriggered, setJustTriggered] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
   const triggerTimerRef = useRef<number | null>(null);
   const selectedRef = useRef(selectedIndex);
   selectedRef.current = selectedIndex;
@@ -61,7 +63,20 @@ const SplitButtonStage: React.FC<SplitButtonStageProps> = ({
     };
   }, []);
 
-  // Close manually opened menu cleanly when pointer leaves the tile on desktop
+  // Dismiss manually opened dropdown when tapping or clicking outside the control
+  useEffect(() => {
+    if (!manualOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setManualOpen(false);
+        setHighlightedIndex(null);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [manualOpen]);
+
+  // Close demo menu cleanly when pointer leaves the tile on desktop
   useEffect(() => {
     if (!isHovered && demoOpen) {
       setDemoOpen(false);
@@ -163,6 +178,7 @@ const SplitButtonStage: React.FC<SplitButtonStageProps> = ({
       setManualOpen(false);
       setDemoOpen(false);
       setHighlightedIndex(null);
+      toggleButtonRef.current?.focus();
     } else if (e.key === 'ArrowDown' && isOpen) {
       e.preventDefault();
       claimManualControl();
@@ -188,6 +204,7 @@ const SplitButtonStage: React.FC<SplitButtonStageProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className="relative flex flex-col items-center justify-center w-full max-w-[260px]"
       onKeyDown={handleKeyDown}
     >
@@ -212,6 +229,7 @@ const SplitButtonStage: React.FC<SplitButtonStageProps> = ({
         </motion.button>
 
         <motion.button
+          ref={toggleButtonRef}
           type="button"
           aria-label="More export options"
           aria-haspopup="menu"

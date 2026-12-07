@@ -33,6 +33,8 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
   const [demoOpen, setDemoOpen] = useState(false);
   const [activeAction, setActiveAction] = useState<string>('Ready');
   const [highlightedIdx, setHighlightedIdx] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const fabButtonRef = useRef<HTMLButtonElement | null>(null);
   const lastStatusRef = useRef('Ready');
 
   const isOpen = manualOpen || demoOpen;
@@ -44,6 +46,19 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
       onStatusChange(next);
     }
   }, [isOpen, activeAction, onStatusChange]);
+
+  // Dismiss manually opened FAB menu when tapping or clicking outside the control
+  useEffect(() => {
+    if (!manualOpen) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setManualOpen(false);
+        setHighlightedIdx(null);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [manualOpen]);
 
   // Autonomous hover choreography isolated to demoOpen
   useEffect(() => {
@@ -102,12 +117,30 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
     [claimManualControl]
   );
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape' && isOpen) {
+      e.preventDefault();
+      setManualOpen(false);
+      setDemoOpen(false);
+      setHighlightedIdx(null);
+      fabButtonRef.current?.focus();
+    }
+  };
+
   const springTransition = reducedMotion ? M3_SPRINGS.instant : M3_SPRINGS.fastSpatial;
 
   return (
-    <div className="relative flex flex-col items-end justify-end w-full max-w-[240px] min-h-[212px] lg:min-h-[196px]">
+    <div
+      ref={containerRef}
+      onKeyDown={handleKeyDown}
+      className="relative flex flex-col items-end justify-end w-full max-w-[240px] min-h-[212px] lg:min-h-[196px]"
+    >
       {/* Staggered Expressive FAB Menu Items */}
-      <div className="flex flex-col items-end gap-2 mb-3 w-full">
+      <div
+        role={isOpen ? 'menu' : undefined}
+        aria-label={isOpen ? 'FAB actions' : undefined}
+        className="flex flex-col items-end gap-2 mb-3 w-full"
+      >
         <AnimatePresence>
           {isOpen &&
             FAB_ACTIONS.map((action, idx) => {
@@ -119,6 +152,7 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
                 <motion.button
                   key={action.id}
                   type="button"
+                  role="menuitem"
                   initial={
                     reducedMotion
                       ? { opacity: 1 }
@@ -145,6 +179,7 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
                       : { ...springTransition, delay: reverseDelay }
                   }
                   onClick={() => handleSelectAction(action.label)}
+                  onFocus={claimManualControl}
                   onMouseEnter={() => setHighlightedIdx(idx)}
                   onMouseLeave={() => setHighlightedIdx(null)}
                   className={`inline-flex items-center gap-2.5 min-h-[44px] lg:min-h-[38px] px-4 rounded-full font-display text-[13px] font-semibold cursor-pointer select-none whitespace-nowrap shadow-xs transition-colors duration-150 ${
@@ -153,7 +188,7 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
                       : 'bg-[var(--md-secondary-container)] text-[var(--md-on-secondary-container)] hover:bg-[var(--md-primary-container)] hover:text-[var(--md-on-primary-container)]'
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={2.1} />
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={2.1} aria-hidden="true" />
                   <span>{action.label}</span>
                 </motion.button>
               );
@@ -168,8 +203,10 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
         </span>
 
         <motion.button
+          ref={fabButtonRef}
           type="button"
           aria-label={isOpen ? 'Close action menu' : 'Open action menu'}
+          aria-haspopup="menu"
           aria-expanded={isOpen}
           onClick={handleToggleFab}
           onFocus={claimManualControl}
@@ -192,7 +229,7 @@ const ExpressiveFabMenuStage: React.FC<ExpressiveFabMenuStageProps> = ({
             transition={springTransition}
             className="flex items-center justify-center"
           >
-            <Plus className="h-5 w-5" strokeWidth={2.4} />
+            <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
           </motion.span>
         </motion.button>
       </div>

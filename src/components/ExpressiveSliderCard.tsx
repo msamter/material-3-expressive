@@ -78,19 +78,29 @@ const ExpressiveSliderStage: React.FC<ExpressiveSliderStageProps> = ({
     const waypoints = [30, 82, 52, 92, 30];
     const segmentDuration = 1250;
     let rafId = 0;
-    let startTime: number | null = null;
+    let elapsed = 0;
+    let lastTime = performance.now();
     const initialValue = valueRef.current;
 
     const easeInOutCubic = (t: number) =>
       t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const tick = (now: number) => {
       if (document.hidden) {
-        rafId = window.requestAnimationFrame(tick);
+        rafId = 0;
         return;
       }
-      if (startTime === null) startTime = now;
-      const elapsed = now - startTime;
+      const dt = Math.min(50, now - lastTime);
+      lastTime = now;
+      elapsed += dt;
+
       const totalCycle = segmentDuration * (waypoints.length - 1);
       const cyclePos = elapsed % totalCycle;
       const segIndex = Math.floor(cyclePos / segmentDuration);
@@ -105,8 +115,24 @@ const ExpressiveSliderStage: React.FC<ExpressiveSliderStageProps> = ({
       rafId = window.requestAnimationFrame(tick);
     };
 
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    const startLoop = () => {
+      if (rafId === 0 && !document.hidden) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    startLoop();
+    return () => {
+      stopLoop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [isDemoActive]);
 
   // Gentle wave flow while manually dragging

@@ -52,6 +52,7 @@ const ExpressiveMediaStage: React.FC<ExpressiveMediaStageProps> = ({
   const [manualPlaying, setManualPlaying] = useState(false);
   const [demoPlaying, setDemoPlaying] = useState(false);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const pathRef = useRef<SVGPathElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
   const timeTextRef = useRef<HTMLSpanElement | null>(null);
@@ -91,16 +92,25 @@ const ExpressiveMediaStage: React.FC<ExpressiveMediaStageProps> = ({
     };
   }, [isDemoActive]);
 
-  // Zero-rerender DOM RAF loop smoothly transitioning flat line <-> undulating audio squiggle
+  // Zero-rerender DOM RAF loop smoothly transitioning flat line <-> undulating audio squiggle,
+  // pausing completely when the tab is hidden or the card scrolls off-screen.
   useEffect(() => {
     const targetAmp = isPlaying && !reducedMotion ? 3.1 : 0;
     let rafId = 0;
+    let isVisible = true;
     let lastTime = performance.now();
 
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
     const renderFrame = (now: number) => {
-      if (document.hidden) {
+      if (!isVisible || document.hidden) {
         lastTime = now;
-        rafId = window.requestAnimationFrame(renderFrame);
+        rafId = 0;
         return;
       }
 
@@ -137,9 +147,40 @@ const ExpressiveMediaStage: React.FC<ExpressiveMediaStageProps> = ({
       }
     };
 
+    const startLoop = () => {
+      const stillSettling = Math.abs(targetAmp - animRef.current.amp) > 0.05;
+      if (rafId === 0 && isVisible && !document.hidden && (isPlaying || stillSettling)) {
+        lastTime = performance.now();
+        rafId = window.requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    };
+
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined' && containerRef.current) {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+          if (isVisible) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0.05 }
+      );
+      intersectionObserver.observe(containerRef.current);
+    }
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    // Always render one immediate frame to sync track duration / initial flat state
     rafId = window.requestAnimationFrame(renderFrame);
+
     return () => {
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      stopLoop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+      intersectionObserver?.disconnect();
     };
   }, [isPlaying, reducedMotion, track.durationSec]);
 
@@ -158,7 +199,7 @@ const ExpressiveMediaStage: React.FC<ExpressiveMediaStageProps> = ({
   const springTransition = reducedMotion ? M3_SPRINGS.instant : M3_SPRINGS.fastSpatial;
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 w-full max-w-[270px]">
+    <div ref={containerRef} className="flex flex-col items-center justify-center gap-4 w-full max-w-[270px]">
       {/* Track Title + Transport Controls */}
       <div className="flex items-center justify-between gap-3 w-full">
         <div className="min-w-0 flex-1">
